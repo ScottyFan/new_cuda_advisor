@@ -1,0 +1,141 @@
+═══════════════════════════════════════════════════════════
+         GridAdvisor V2 - CUDA Configuration Tool
+═══════════════════════════════════════════════════════════
+
+╔══════════════════════════════════════════════════════════╗
+║ GridAdvisor V2 - Recommendation for: vector_add       ║
+╚══════════════════════════════════════════════════════════╝
+
+Recommended Configuration:
+  Threads/Block: 32
+  Num Blocks:    65536
+  Best Time:     0.066 ms
+  Confidence:    HIGH
+  Category:      Memory-bound
+
+Tested Configurations:
+  32   threads → 0.066    ms ← BEST
+  64   threads → 0.108    ms
+  128  threads → 0.189    ms
+  256  threads → 0.439    ms
+  512  threads → 0.407    ms
+
+
+╔══════════════════════════════════════════════════════════╗
+║ GridAdvisor V2 - Recommendation for: matmul_naive     ║
+╚══════════════════════════════════════════════════════════╝
+
+Recommended Configuration:
+  Threads/Block: 32
+  Num Blocks:    8192
+  Best Time:     0.040 ms
+  Confidence:    HIGH
+  Category:      Balanced
+
+Tested Configurations:
+  32   threads → 0.040    ms ← BEST
+  64   threads → 0.057    ms
+  128  threads → 0.111    ms
+  256  threads → 0.145    ms
+  512  threads → 0.145    ms
+
+
+╔══════════════════════════════════════════════════════════╗
+║ GridAdvisor V2 - Recommendation for: reduction_sum    ║
+╚══════════════════════════════════════════════════════════╝
+
+Recommended Configuration:
+  Threads/Block: 64
+  Num Blocks:    65536
+  Best Time:     0.084 ms
+  Confidence:    HIGH
+  Category:      Memory-bound
+
+Tested Configurations:
+  64   threads → 0.084    ms ← BEST
+  128  threads → 0.172    ms
+  256  threads → 0.372    ms
+  512  threads → 0.443    ms
+  1024 threads → 0.728    ms
+
+
+╔══════════════════════════════════════════════════════════╗
+║ GridAdvisor V2 - Recommendation for: transpose        ║
+╚══════════════════════════════════════════════════════════╝
+
+Recommended Configuration:
+  Threads/Block: 256
+  Num Blocks:    16384
+  Best Time:     0.016 ms
+  Confidence:    LOW
+  Category:      Memory-bound
+
+Tested Configurations:
+  32   threads → 0.062    ms
+  64   threads → 0.056    ms
+  128  threads → 0.029    ms
+  256  threads → 0.016    ms ← BEST
+  512  threads → 0.016    ms
+
+
+╔══════════════════════════════════════════════════════════╗
+║ GridAdvisor V2 - Recommendation for: stencil_2d       ║
+╚══════════════════════════════════════════════════════════╝
+
+Recommended Configuration:
+  Threads/Block: 512
+  Num Blocks:    8192
+  Best Time:     0.016 ms
+  Confidence:    LOW
+  Category:      Balanced
+
+Tested Configurations:
+  32   threads → 0.062    ms
+  64   threads → 0.056    ms
+  128  threads → 0.029    ms
+  256  threads → 0.017    ms
+  512  threads → 0.016    ms ← BEST
+
+═══════════════════════════════════════════════════════════
+✓ GridAdvisor V2 predictions complete
+═══════════════════════════════════════════════════════════
+
+
+─────────────────────────────────────────────────────────────
+Step 4: Running Validation (accuracy test)...
+─────────────────────────────────────────────────────────────
+
+
+═══════════════════════════════════════════════════════════
+     GridAdvisor V2 - Accuracy Validation
+═══════════════════════════════════════════════════════════
+
+Testing vector_add... ✓
+Testing matmul_naive... ✓
+Testing reduction_sum... ✓
+Testing transpose... ✓
+Testing stencil_2d... ✗
+
+═══════════════════════════════════════════════════════════
+                    Validation Results
+═══════════════════════════════════════════════════════════
+
+Kernel          Predicted   Actual      Status
+--------------------------------------------------
+vector_add      32          32          ✓ PASS
+matmul_naive    32          32          ✓ PASS
+reduction_sum   64          64          ✓ PASS
+transpose       256         256         ✓ PASS
+stencil_2d      256         512         ✗ FAIL
+--------------------------------------------------
+
+Overall Accuracy: 4/5 = 80.0%
+
+═══════════════════════════════════════════════════════════
+✓ Validation PASSED (target: ≥60%)
+═══════════════════════════════════════════════════════════
+
+
+═══════════════════════════════════════════════════════════
+✓ SUCCESS - GridAdvisor V2 meets accuracy target (≥60%)
+═══════════════════════════════════════════════════════════
