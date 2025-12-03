@@ -3,7 +3,7 @@
 
 #include <cuda_runtime.h>
 
-// 1. Vector Add (memory-bound, baseline)
+//memory-bound & baseline
 __global__ void vector_add(const float* a, const float* b, float* c, int n) {
     int idx = blockIdx.x * blockDim.x + threadIdx.x;
     if (idx < n) {
@@ -11,7 +11,7 @@ __global__ void vector_add(const float* a, const float* b, float* c, int n) {
     }
 }
 
-// 2. Matrix Multiply Naive (compute-bound, high registers)
+//compute-bound & high registers
 __global__ void matmul_naive(const float* A, const float* B, float* C, int M, int N, int K) {
     int row = blockIdx.x * blockDim.x + threadIdx.x;
     int col = blockIdx.y * blockDim.y + threadIdx.y;
@@ -25,7 +25,6 @@ __global__ void matmul_naive(const float* A, const float* B, float* C, int M, in
     }
 }
 
-// 3. Reduction (shared memory + sync heavy)
 __global__ void reduction_sum(const float* input, float* output, int n) {
     extern __shared__ float sdata[];
     
@@ -47,7 +46,6 @@ __global__ void reduction_sum(const float* input, float* output, int n) {
     }
 }
 
-// 4. Transpose (strided memory access)
 __global__ void transpose(const float* input, float* output, int width, int height) {
     int x = blockIdx.x * blockDim.x + threadIdx.x;
     int y = blockIdx.y * blockDim.y + threadIdx.y;
@@ -57,7 +55,7 @@ __global__ void transpose(const float* input, float* output, int width, int heig
     }
 }
 
-// 5. Stencil 2D (balanced compute/memory)
+//2D
 __global__ void stencil_2d(const float* input, float* output, int width, int height) {
     int x = blockIdx.x * blockDim.x + threadIdx.x;
     int y = blockIdx.y * blockDim.y + threadIdx.y;

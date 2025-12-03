@@ -7,7 +7,6 @@
 
 namespace gridadvisor {
 
-// Forward declaration
 struct KernelFeatures;
 
 enum Category {
@@ -19,28 +18,26 @@ enum Category {
 };
 
 Category classify_kernel(const KernelFeatures& f) {
-    // Rule 1: Check registers first (most important)
-    if (f.registers_per_thread < 16) {
-        // Very low registers → memory-bound, prefers smaller blocks
+    //rule 1: register
+    if (f.regs_thr < 16) {
         return MEMORY_BOUND;
     }
     
-    if (f.registers_per_thread > 40) {
-        // High registers → register-limited
+    if (f.regs_thr > 40) {
         return REGISTER_LIMITED;
     }
     
-    // Rule 2: Shared memory
-    if (f.shared_memory_bytes > 16384) {
+    //rule 2: shared memory
+    if (f.shmem_b > 16384) {
         return SHARED_MEM_HEAVY;
     }
     
-    // Rule 3: Arithmetic intensity (secondary)
-    if (f.arithmetic_intensity < 0.3f) {
+    //rule 3: AI
+    if (f.ai < 0.3f) {
         return MEMORY_BOUND;
     }
     
-    if (f.arithmetic_intensity > 2.0f) {
+    if (f.ai > 2.0f) {
         return COMPUTE_BOUND;
     }
     
@@ -50,19 +47,19 @@ Category classify_kernel(const KernelFeatures& f) {
 std::vector<int> get_search_range(Category cat) {
     switch(cat) {
         case MEMORY_BOUND:
-            return {32, 64, 128, 256, 512};  // Wider range
+            return {32, 64, 128, 256, 512, 1024};
         
         case COMPUTE_BOUND:
-            return {64, 128, 256, 512};  // Add 64
+            return {64, 128, 256, 512};  
         
         case REGISTER_LIMITED:
-            return {32, 64, 128, 256};  // Add 256
+            return {32, 64, 128, 256};  
         
         case SHARED_MEM_HEAVY:
-            return {32, 64, 128, 256};  // Add 32
+            return {32, 64, 128, 256};  
         
         case BALANCED:
-            return {32, 64, 128, 256, 512};  // Much wider
+            return {32, 64, 128, 256, 512, 1024};
         
         default:
             return {256};
@@ -80,6 +77,6 @@ const char* category_name(Category cat) {
     }
 }
 
-} // namespace gridadvisor
+}
 
 #endif // ROOFLINE_CLASSIFIER_CU

@@ -27,14 +27,13 @@ BenchmarkResult benchmark_kernel_with_smem(KernelFunc kernel, int threads,
                                            int warmup, int timing, Args... args);
 
 struct SearchResult {
-    int best_threads;
+    int best_thr;
     int num_blocks;
-    float best_time_ms;
+    float best_ms;
     std::string confidence;
-    std::vector<BenchmarkResult> all_results;
+    std::vector<BenchmarkResult> all_res;
 };
 
-// Main guided search function
 template<typename KernelFunc, typename... Args>
 SearchResult guided_search(
     KernelFunc kernel,
@@ -43,93 +42,65 @@ SearchResult guided_search(
 ) {
     SearchResult result;
     
-    // Step 1: Classify kernel
     Category cat = classify_kernel(features);
     std::vector<int> candidates = get_search_range(cat);
     
-    // Step 2: Get device specs for occupancy check
     DeviceSpecs device = {
         features.sm_count,
-        features.max_threads_per_sm,
-        features.memory_bandwidth_gb_s
+        features.max_t_sm,
+        features.mem_bw
     };
     
-    // Step 3: Test each candidate
-    std::vector<BenchmarkResult> valid_results;
+    //test each candidate
+    std::vector<BenchmarkResult> val_res;
     
     for (int threads : candidates) {
-        // Check occupancy first
-        int occ = calculate_occupancy(
-            threads,
-            features.registers_per_thread,
-            features.shared_memory_bytes,
-            device
-        );
-        
-        // Skip if occupancy too low
-        if (occ < 25) continue;
-        
-        // Benchmark this configuration
         BenchmarkResult bench;
-        if (features.shared_memory_bytes > 0) {
+        if (features.shmem_b > 0) {
             bench = benchmark_kernel_with_smem(
                 kernel, threads,
-                features.shared_memory_bytes,
-                features.problem_size,
-                3, 5,  // warmup, timing runs
+                features.shmem_b,
+                features.prob_sz,
+                5, 10,
                 args...
             );
         } else {
             bench = benchmark_kernel(
                 kernel, threads,
-                features.problem_size,
-                3, 5,
+                features.prob_sz,
+                5, 10,
                 args...
             );
         }
         
-        valid_results.push_back(bench);
+        val_res.push_back(bench);
     }
     
-    // Step 4: Find best configuration
-    if (valid_results.empty()) {
-        // Fallback: no valid configs, use safe default
-        result.best_threads = 256;
-        result.num_blocks = (features.problem_size + 255) / 256;
-        result.best_time_ms = -1.0f;
+    //best configuration
+    if (val_res.empty()) {
+        //default
+        result.best_thr = 256;
+        result.num_blocks = (features.prob_sz + 255) / 256;
+        result.best_ms = -1.0f;
         result.confidence = "FALLBACK";
         return result;
     }
     
-    // Find best, with tie-breaking for similar times (within 5%)
-    auto best = valid_results.begin();
-    float best_time = best->median_time_ms;
+    auto best = std::min_element(val_res.begin(), val_res.end(),
+        [](const BenchmarkResult& a, const BenchmarkResult& b){
+            return a.med_ms < b.med_ms;
+        });
     
-    for (auto it = valid_results.begin(); it != valid_results.end(); ++it) {
-        float time_diff = std::abs(it->median_time_ms - best_time) / best_time;
-        
-        if (time_diff < 0.05f) {
-            // Within 5% - prefer middle thread count for stability
-            if (std::abs(it->threads_per_block - 256) < std::abs(best->threads_per_block - 256)) {
-                best = it;
-                best_time = it->median_time_ms;
-            }
-        } else if (it->median_time_ms < best_time) {
-            best = it;
-            best_time = it->median_time_ms;
-        }
-    }
-    
-    result.best_threads = best->threads_per_block;
+    result.best_thr = best->tpb;
     result.num_blocks = best->num_blocks;
-    result.best_time_ms = best->median_time_ms;
-    result.all_results = valid_results;
+    result.best_ms = best->med_ms;
+    result.all_res = val_res;
     
-    // Step 5: Calculate confidence
-    if (valid_results.size() >= 2) {
+    //confidence
+    if (val_res.size() >= 2) {
         std::vector<float> times;
-        for (auto& r : valid_results) {
-            times.push_back(r.median_time_ms);
+        for (auto& r : val_res) {
+            times.push_back(r.med_ms);
         }
         std::sort(times.begin(), times.end());
         
@@ -149,6 +120,6 @@ SearchResult guided_search(
     return result;
 }
 
-} // namespace gridadvisor
+} 
 
 #endif // GUIDED_SEARCH_CU
